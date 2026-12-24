@@ -1,0 +1,37 @@
+[
+  {
+    "service_id": "support",
+    "name": {"en": "Customer Support Automation", "ru": "Автоматизация поддержки клиентов"},
+    "description": {"en": "Handle recurring support questions and route tickets to operators.", "ru": "Ответы на типовые вопросы клиентов и передача обращений операторам."},
+    "use_cases": {"en": ["Support chatbot", "Ticket routing"], "ru": ["Чат-бот поддержки", "Маршрутизация обращений"]},
+    "criteria": {"en": ["customer support", "automate support", "support automation", "support chatbot", "ticket routing"], "ru": ["автоматизировать поддержку", "автоматизация поддержки", "поддержка клиентов", "поддержки клиентов", "чат-бот поддержки", "маршрутизация обращений"]}
+  },
+  {
+    "service_id": "lead-qualification",
+    "name": {"en": "Lead Qualification", "ru": "Квалификация лидов"},
+    "description": {"en": "Collect prospect requirements and prepare leads for sales review.", "ru": "Сбор требований потенциальных клиентов и подготовка заявок для отдела продаж."},
+    "use_cases": {"en": ["Lead screening", "Prospect scoring"], "ru": ["Отбор заявок", "Оценка лидов"]},
+    "criteria": {"en": ["qualify leads", "lead qualification", "lead screening", "lead scoring", "prospect scoring"], "ru": ["квалификация лидов", "квалифицировать лидов", "квалификацию лидов", "отбор заявок", "оценка лидов"]}
+  },
+  {
+    "service_id": "document-intelligence",
+    "name": {"en": "Document Intelligence", "ru": "Обработка документов"},
+    "description": {"en": "Extract fields from documents and check invoice totals.", "ru": "Извлечение данных из документов и проверка итоговых сумм в счетах."},
+    "use_cases": {"en": ["Invoice extraction", "Document processing"], "ru": ["Разбор счетов", "Обработка документов"]},
+    "criteria": {"en": ["document intelligence", "document processing", "invoice extraction", "process invoices", "extract invoice", "invoice validation"], "ru": ["обработка документов", "обработку документов", "извлечение данных из документов", "разбор счетов", "проверка счетов", "обрабатывать счета"]}
+  },
+  {
+    "service_id": "crm-automation",
+    "name": {"en": "CRM Automation", "ru": "Автоматизация CRM"},
+    "description": {"en": "Synchronize CRM records and automate sales follow-ups.", "ru": "Синхронизация записей CRM и автоматизация повторных контактов с клиентами."},
+    "use_cases": {"en": ["CRM synchronization", "Deal updates"], "ru": ["Синхронизация CRM", "Обновление сделок"]},
+    "criteria": {"en": ["crm automation", "automate crm", "crm synchronization", "crm integration", "deal updates"], "ru": ["автоматизация crm", "автоматизировать crm", "интеграция crm", "синхронизация crm", "обновление сделок"]}
+  },
+  {
+    "service_id": "ai-knowledge-assistant",
+    "name": {"en": "AI Knowledge Assistant", "ru": "ИИ-ассистент по базе знаний"},
+    "description": {"en": "Help staff find answers in internal knowledge bases.", "ru": "Поиск ответов для сотрудников по внутренним материалам компании."},
+    "use_cases": {"en": ["Knowledge base search", "Employee onboarding"], "ru": ["Поиск по базе знаний", "Адаптация сотрудников"]},
+    "criteria": {"en": ["knowledge assistant", "knowledge base", "employee onboarding", "internal knowledge"], "ru": ["база знаний", "базе знаний", "базу знаний", "адаптация сотрудников", "ассистент по знаниям"]}
+  }
+]

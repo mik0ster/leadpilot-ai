@@ -1,0 +1,127 @@
+# LeadPilot AI
+
+LeadPilot turns a synthetic customer conversation into a draft for operator review. It matches a service from a bilingual catalog and saves approved leads in a local SQLite demo CRM. Use synthetic data only.
+
+**Portfolio MVP** · Russian and English CLI · 130/130 offline tests passed · Both languages passed strict live acceptance in separate runs.
+
+The CLI asks one question at a time about business need, daily request volume, channels and maximum budget. Customers can correct earlier answers or decline optional questions. The catalog covers customer support automation, lead qualification, document intelligence, CRM automation and AI knowledge assistance.
+
+## Setup
+
+Verified on Windows with Python 3.14.6. Run these commands from the repository root in PowerShell, including the PyCharm terminal. If a Python environment is already active, skip the first two commands. The only direct third-party dependencies are requests and python-dotenv. SQLite ships with Python.
+
+```powershell
+python -m venv .venv
+$env:Path = "$PWD\.venv\Scripts;$env:Path"
+python -m pip install -r requirements.txt
+```
+
+The second command puts the new interpreter first for this terminal session. Repeat it when opening a fresh terminal if your IDE has not already selected the environment.
+
+## Offline portfolio demo
+
+```powershell
+python workflow.py offline ru
+python workflow.py offline en
+python workflow.py list ru
+python workflow.py list en
+```
+
+The two scripted customer turns and model responses are simulated. The Python tools, validation, operator prompt and SQLite writes actually run. No API key or network is needed.
+
+1. Watch the customer describe an online store with 500 daily requests and a spending ceiling of 300,000 RUB. LeadPilot asks about channels and receives Telegram and email.
+2. At the local contact prompt, enter `demo-ru@example.com` for Russian or `demo-en@example.com` for English. Enter `/skip` to leave the contact missing and block insertion. No contact is generated.
+3. Review the ID, fields, missing values, selected service and validation outcome. Only the exact operator action `APPROVE` authorizes insertion. `REJECT` declines the draft. `CANCEL` stops the workflow. Invalid decisions cancel safely.
+4. Run the listing command in another process to verify persistence. Repeat a contact with the same service to see `potential_duplicate`. No record is merged or added.
+
+To keep a demonstration separate from the default database, use the same directory for both commands.
+
+```powershell
+python workflow.py offline ru --data-dir output/rehearsal
+python workflow.py list ru --data-dir output/rehearsal
+```
+
+## Live dialogue
+
+Live mode sends customer messages and conversation context to OpenRouter. Use this mode only with separate approval for the request budget. Never enter real customer data or credentials in the dialogue.
+
+Create a local template copy only if the file is absent.
+
+```powershell
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
+```
+
+Set `OPENROUTER_API_KEY` privately in `.env`. Leave `OPENROUTER_MODEL` at `openrouter/free` or specify a provider/model identifier ending in `:free`. Keep the actual key out of Git.
+
+```powershell
+python workflow.py live ru --max-requests 2
+python workflow.py live en --max-requests 2
+```
+
+Each command starts its own session. The default limit is three HTTP attempts. The commands above cap each session at two. Failed requests count. There are no automatic retries, redirects, paid fallbacks or switches to simulated responses. Errors or an exhausted budget before qualification stop the workflow. An API request is never needed for local contact entry, review, listing or saving.
+
+Type any synthetic message in the selected language. Answer one question at a time. Use `/skip` for an unknown optional answer or `CANCEL` to stop. If you include a contact in a live message it goes to the provider. A missing contact is collected locally after qualification. Try these two-turn acceptance scripts in separate sessions.
+
+| Language | First message | Second message |
+|---|---|---|
+| RU | У нас интернет-магазин, 500 обращений в день. Хотим автоматизировать поддержку, бюджет до 300 000 ₽. | Telegram и почта. |
+| EN | We run an online store with 500 requests per day. We want to automate support, budget up to 300 000 RUB. | Telegram and email. |
+
+## Architecture and safeguards
+
+- `workflow.py` separates the customer stage, local contact collection, operator review and CRM listing.
+- `agent.py` and `system_prompt.txt` extract business facts and JSON tool proposals. Duplicate JSON keys are rejected. Only business fields enter the draft. Python controls the request ID, status and service selection.
+- `conversation.py` manages history, declined fields, corrections and revisions. `leads.py` validates the 13-field draft. `contacts.py` checks contact syntax and source context. `quantities.py` separates monetary amounts from daily counts.
+- `tools.py` implements **application-level tool calling**. Python validates up to three proposals per turn. Only `find_service`, `get_service_details` and `draft_lead` are available. The model cannot approve or save. This workflow does not use native API function calling.
+- `catalog.py` checks the five synthetic services in `services.json`. If no lookup was proposed, the CLI explicitly runs a local catalog check. Ambiguous or unsupported needs block insertion. A maximum budget is a customer constraint, never a quote.
+- `approval.py` and `crm.py` require a ready conversation, ID, need, valid contact and catalog service. Approval binds to one snapshot and revision. Edits invalidate approval. Parameterized queries and a transaction protect insertion. A repeated ID is blocked by the primary key and a normalized contact/service match requires separate human investigation.
+- By default `output/demo.sqlite3` stores leads and sanitized decision events in `audit_events`. `output/tools.jsonl` records tool activity without the customer payload. These runtime artifacts are ignored by Git. Listings omit contact details.
+
+### Application-level tool calling
+
+The model returns ordinary JSON in its message. For example, it can propose this request inside the response object.
+
+```json
+{"tool_requests": [{"name": "find_service", "arguments": {}}]}
+```
+
+The dispatcher checks the tool name, argument schema and current draft before calling a local Python function. Python supplies the customer data. Tool results update the session locally. The provider does not enforce this schema or execute the functions. Free models can omit proposals, repeat a lookup or return invalid JSON. A successful CRM write alone cannot establish that the model proposed the required tools.
+
+## Strict acceptance
+
+Use fresh directories and synthetic contacts. These commands contact OpenRouter and require separate authorization.
+
+```powershell
+python workflow.py live ru --max-requests 2 --strict-tools --data-dir output/acceptance-ru
+python workflow.py live en --max-requests 2 --strict-tools --data-dir output/acceptance-en
+```
+
+Check both **CRM: saved** and **AI tools: PASS**. A pass requires successful model proposals for `find_service`, `get_service_details` and `draft_lead` across committed turns for the selected service. The JSONL result records origin (`model_proposal` or `application_fallback`), simulated, proposed, validated and executed flags. Offline fixtures and Python fallback never count toward AI success. This is application-level tool calling. If an approved lead is saved but the tools check fails, strict mode reports `tool_acceptance_failed` and exits with code 1. The saved row remains. Rejection or cancellation is never an accepted run.
+
+Use complete emails, Telegram handles or phone numbers with 10–15 digits. In customer messages, include a phone label or a standalone international number. Unclear contacts require local entry. These checks do not verify ownership. State daily units separately from a maximum budget and currency. English accepts 300,000 RUB and both languages accept 300 000 RUB. Conflicts can require another turn. Channels accumulate unless explicitly replaced. A detected service refusal blocks automatic selection for the session and requires manual review.
+
+## Verification and limits
+
+```powershell
+python -B -m unittest discover -p "test_*.py" -v
+```
+
+**130/130 tests passed** on Python 3.14.6. Tests use synthetic inputs, mocked HTTP and temporary databases. Coverage includes untrusted approval attempts, malformed responses, field corrections, request limits, tool provenance, draft integrity, duplicates and SQLite reopening.
+
+### Live acceptance history
+
+The following runs used real OpenRouter responses through `openrouter/free`, two HTTP 200 responses per run and real Python tools. Customer messages and local contact data were synthetic. The test driver supplied an explicit simulated operator `APPROVE` only when review was reached. Each successful run persisted one lead in an isolated SQLite database and verified it after reopening.
+
+| Run | Provider models in turn order | Strict tools | CRM | Time |
+|---|---|---|---|---|
+| Task 08 RU | `nvidia/nemotron-3.5-super-vl:free`, `liquid/lfm-3-1.7b:free` | Failed after one lookup | Review never reached | 46.78 s |
+| Task 08 EN | `nvidia/nemotron-3.5-super-vl:free` twice | Passed | Saved and retrieved | 71.18 s |
+| Task 08.2 RU retest | `nvidia/nemotron-3.5-super-vl:free`, `particle-ai/particle-1:free` | Passed | Saved and retrieved | 45.69 s |
+
+The first Russian run stopped on turn two with `unsupported_text`. The response was not retained, so the exact rejected field remains unknown. Offline reproduction led to narrow channel alias handling, checks for repeated accepted fields and safer diagnostics. Only Russian was retested live after those changes. Both successful runs preserved 500 daily requests, 300,000 RUB, Telegram and email, and selected `support`. Every counted tool execution came from a model proposal.
+
+### MVP boundaries
+
+The catalog and correction rules use phrase matching and can miss paraphrases. A session is held in memory. The CLI separates stages on one terminal without authenticating the operator. SQLite is local, unencrypted demonstration storage with no external CRM synchronization. The demo flags possible duplicates but provides no merge or override interface.
+
+The project owner defined the requirements, acceptance scenarios and API limits. Codex assisted with implementation, testing, investigation and documentation. See [the development log](BUILD_LOG.md) for milestones and evidence.
