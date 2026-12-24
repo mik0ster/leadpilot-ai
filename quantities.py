@@ -5,6 +5,10 @@ from decimal import Decimal
 
 
 NUMBER = re.compile(r"(?<![\w+-])[0-9]+(?:[., \u00a0\u202f][0-9]+)*(?!\w)")
+SCALE = re.compile(
+    r"\s+(?:(?P<thousand>тыс\.?|тысяч(?:а|и)?|thousand)|"
+    r"млн\.?|миллион(?:а|ов)?|million)(?!\w)"
+)
 DAILY = r"(?:daily|per day|a day|each day|в день|в сутки|за день|ежедневно)"
 REQUESTS = r"(?:requests?|tickets?|leads?|messages?|inquiries|calls?|orders?|заяв\w*|обращени\w*|звонк\w*|сообщени\w*|заказ\w*)"
 BUDGET = r"(?:budget|maximum spend|spending limit|бюджет\w*|лимит расходов)"
@@ -56,11 +60,21 @@ def check_numbers(draft, source, asked, language, *, conversation=False):
     evidence = {"daily_request_volume": [], "max_budget": []}
     for match in NUMBER.finditer(source):
         left, right = source[:match.start()], source[match.end():]
+        # Consume the multiplier (including an abbreviation period) before
+        # checking the unit, so "тыс. руб." still binds to the same amount.
+        scale = SCALE.match(right)
+        if scale:
+            right = right[scale.end():]
         role = _role(left, right, asked)
         if role in evidence:
             clause = re.split(r"[,;.!?\n]", left)[-1] + " " + re.split(r"[,;.!?\n]", right)[0]
             amount = _decimal(match.group(), language)
-            if re.match(r"\s*(?:[-–—]|to\b|до\b)\s*[0-9]", right):
+            if scale and amount is not None:
+                amount *= 1000 if scale["thousand"] else 1000000
+            # Unknown or stacked scales must never reduce to the leading number.
+            suffix = right.lstrip()
+            if (suffix and suffix[0] not in ",;.!?)" and not MONEY.match(suffix)
+                    and not re.match(rf"(?:{REQUESTS}|{DAILY})\b", suffix)):
                 amount = None
             evidence[role].append((amount, clause))
 

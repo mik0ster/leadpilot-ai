@@ -2,7 +2,7 @@
 
 LeadPilot turns a synthetic customer conversation into a draft for operator review. It matches a service from a bilingual catalog and saves approved leads in a local SQLite demo CRM. Use synthetic data only.
 
-**Portfolio MVP** · Russian and English CLI · 130/130 offline tests passed · Both languages passed strict live acceptance in separate runs.
+**Portfolio MVP** · Russian and English CLI · 139/139 offline tests passed · Both languages passed strict live acceptance in separate runs.
 
 The CLI asks one question at a time about business need, daily request volume, channels and maximum budget. Customers can correct earlier answers or decline optional questions. The catalog covers customer support automation, lead qualification, document intelligence, CRM automation and AI knowledge assistance.
 
@@ -100,13 +100,17 @@ Check both **CRM: saved** and **AI tools: PASS**. A pass requires successful mod
 
 Use complete emails, Telegram handles or phone numbers with 10–15 digits. In customer messages, include a phone label or a standalone international number. Unclear contacts require local entry. These checks do not verify ownership. State daily units separately from a maximum budget and currency. English accepts 300,000 RUB and both languages accept 300 000 RUB. Conflicts can require another turn. Channels accumulate unless explicitly replaced. A detected service refusal blocks automatic selection for the session and requires manual review.
 
+### Numeric multipliers
+
+Python checks the model's proposed number against the whole scaled amount. For example, a budget of 300 тыс. руб. means 300,000 RUB and 1.5 million USD means 1,500,000 USD. Use a space between the number and the multiplier. Supported scales include thousand and million, their common Russian forms and the abbreviations тыс. and млн. Daily counts require daily context. A conflicting proposal triggers clarification instead of automatic rescaling. For ambiguous ranges, compound expressions or unsupported units, give a single amount in digits with its currency.
+
 ## Verification and limits
 
 ```powershell
 python -B -m unittest discover -p "test_*.py" -v
 ```
 
-**130/130 tests passed** on Python 3.14.6. Tests use synthetic inputs, mocked HTTP and temporary databases. Coverage includes untrusted approval attempts, malformed responses, field corrections, request limits, tool provenance, draft integrity, duplicates and SQLite reopening.
+**139/139 tests passed** on Python 3.14.6. Tests use synthetic inputs, mocked HTTP and temporary databases. Coverage includes untrusted approval attempts, malformed responses, field corrections, request limits, tool provenance, draft integrity, duplicates and SQLite reopening.
 
 ### Live acceptance history
 

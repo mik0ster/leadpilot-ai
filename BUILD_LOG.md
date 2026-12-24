@@ -1,6 +1,6 @@
 # LeadPilot AI development log
 
-The project owner defined the requirements, review priorities and acceptance budgets. Codex assisted with development and verification. Entries below describe the state at each milestone. The final status is recorded in Task 09.
+The project owner defined the requirements, review priorities and acceptance budgets. Codex assisted with development and verification. Entries below describe the state at each milestone. Task 09 records the initial portfolio commit. Subsequent entries cover review fixes.
 
 ## Task 01 — Lead data structure and validation
 
@@ -89,3 +89,10 @@ The project owner defined the requirements, review priorities and acceptance bud
 - The project owner requested a local commit. Codex updated the English README and this log, removed personal attribution details while retaining roles and checked the Git exclusions. No application code, tests or dependencies changed during finalization.
 - Verified all 15 PowerShell command lines in the README in an isolated copy. Created a disposable virtual environment and checked interpreter selection via the session Path. Checked the requirements command with package indexes disabled in the existing environment with both pinned versions already installed. An online installation from scratch was not tested. Copied the empty environment template in isolation. Ran offline demos, reopened the databases through the listing commands and cancelled all four live CLI variants before any provider request. No new live acceptance was performed.
 - Python 3.14.6 on Windows. The full offline suite passed in the isolated copy (130 tests in 2.335 s) and the project directory (130 tests in 2.387 s). No external API requests or publication.
+
+## Task 10.1 — Numeric multiplier validation
+
+- Independent review identified a scaling defect in 839d0d8. Before editing, Codex ran all 130 tests successfully in 2.628 s and reproduced the defect with mocked HTTP and temporary SQLite. For “Хотим автоматизировать поддержку, бюджет до 300 тысяч рублей.” the CLI saved 300 after simulated APPROVE and rejected 300000. The validator compared only the leading number.
+- Updated quantities.py to consume a supported multiplier before checking units, retain currency evidence after abbreviation periods and scale the Decimal value before comparison. Unknown suffixes and ambiguous expressions require clarification. No model value is silently corrected. Added test_multipliers.py and updated the README.
+- After the fix, the same two-turn flow persisted 300000 and passed strict tool checks. A proposal of 300 triggered a budget question. At the two-request limit no database was created. With an explicit skip and subsequent simulated approval, the optional budget and currency were both null.
+- Python 3.14.6. New tests passed 9/9 in 0.119 s. Full offline suite passed 139/139 in 2.594 s. Both offline CLI demos used simulated model and operator inputs, real Python tools and temporary SQLite. Reopening confirmed support, 500 daily requests, Telegram and email, and 300000 RUB for both languages. No external API requests.
