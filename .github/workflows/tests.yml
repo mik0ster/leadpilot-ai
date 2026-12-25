@@ -1,0 +1,52 @@
+name: Offline tests
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Install pinned dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run offline tests in a temporary workspace
+        run: |
+          python -I -B - <<'PY'
+          import os
+          import shutil
+          import sys
+          import tempfile
+          import unittest
+          from pathlib import Path
+
+          def block_network(event, args):
+              if event.startswith("socket."):
+                  raise RuntimeError("Network access is disabled during tests")
+
+          sys.addaudithook(block_network)
+          root = Path.cwd()
+          with tempfile.TemporaryDirectory() as work:
+              for src in root.iterdir():
+                  if src.is_file() and not src.is_symlink() and src.suffix in {".py", ".txt", ".json"}:
+                      shutil.copyfile(src, Path(work) / src.name)
+              os.chdir(work)
+              try:
+                  sys.path.insert(0, work)
+                  suite = unittest.defaultTestLoader.discover(work, pattern="test_*.py")
+                  if not suite.countTestCases():
+                      sys.exit("No tests discovered")
+                  result = unittest.TextTestRunner(verbosity=2).run(suite)
+              finally:
+                  os.chdir(root)
+          sys.exit(not result.wasSuccessful())
+          PY
