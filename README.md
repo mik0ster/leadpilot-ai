@@ -1,8 +1,8 @@
 # LeadPilot AI
 
-LeadPilot turns a synthetic customer conversation into a draft for operator review. It matches a service from a bilingual catalog and saves approved leads in a local SQLite demo CRM. Use synthetic data only.
+LeadPilot AI is a bilingual AI-powered lead qualification assistant designed to automate customer intake, identify business needs, recommend relevant services, and prepare structured CRM records for human approval. The project combines LLM integration, controlled tool execution, deterministic validation, and SQLite persistence. Designed for demonstration with synthetic data.
 
-**Portfolio MVP** · Russian and English CLI · 139/139 offline tests passed · Both languages passed strict live acceptance before the numeric multiplier fix.
+**Portfolio MVP** · Russian and English CLI · 139/139 offline tests passed · Live LLM integration previously validated in both languages
 
 ## Business problem
 
@@ -10,7 +10,14 @@ An incomplete sales handoff forces an operator to ask the same questions again. 
 
 ## Solution and key features
 
-The CLI asks one question at a time about business need, daily request volume, channels and maximum budget. Customers can correct earlier answers or decline optional questions. The catalog covers customer support automation, lead qualification, document intelligence, CRM automation and AI knowledge assistance.
+- Bilingual customer conversations in Russian and English.
+- Structured extraction of business requirements, request volume, communication channels, and budget.
+- Intelligent service matching against a predefined catalog.
+- Application-level tool calling with controlled execution.
+- Deterministic validation of model-generated data.
+- Human-in-the-loop approval before CRM insertion.
+- SQLite persistence and potential duplicate detection.
+- Offline demonstration and optional live LLM integration through OpenRouter.
 
 ## Technology stack
 
