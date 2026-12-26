@@ -1,5 +1,7 @@
 # LeadPilot AI
 
+[![Offline tests](https://github.com/mik0ster/leadpilot-ai/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/mik0ster/leadpilot-ai/actions/workflows/tests.yml)
+
 LeadPilot AI is a bilingual AI-powered lead qualification assistant designed to automate customer intake, identify business needs, recommend relevant services, and prepare structured CRM records for human approval. The project combines LLM integration, controlled tool execution, deterministic validation, and SQLite persistence. Designed for demonstration with synthetic data.
 
 **Portfolio MVP** · Russian and English CLI · 139/139 offline tests passed · Live LLM integration previously validated in both languages
