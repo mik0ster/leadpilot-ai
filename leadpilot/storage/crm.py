@@ -7,10 +7,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from contacts import normalize_contact
-from leads import Lead, validate_lead
-
-DEFAULT_DB = Path(__file__).resolve().parent / "output" / "demo.sqlite3"
+from leadpilot.config import DEFAULT_DB
+from leadpilot.leads import Lead, validate_lead
+from leadpilot.validation.contacts import normalize_contact
 
 
 def _now():

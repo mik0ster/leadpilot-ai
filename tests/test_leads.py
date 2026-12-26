@@ -1,5 +1,5 @@
 import unittest
-from leads import save_lead
+from leadpilot.leads import save_lead
 
 
 class LeadTests(unittest.TestCase):

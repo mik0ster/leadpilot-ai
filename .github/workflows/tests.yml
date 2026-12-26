@@ -36,17 +36,30 @@ jobs:
           sys.addaudithook(block_network)
           root = Path.cwd()
           with tempfile.TemporaryDirectory() as work:
-              for src in root.iterdir():
-                  if src.is_file() and not src.is_symlink() and src.suffix in {".py", ".txt", ".json"}:
-                      shutil.copyfile(src, Path(work) / src.name)
+              launchers = ("workflow.py", "agent.py", "approval.py", "conversation.py")
+              for name in (*launchers, "leadpilot", "examples", "tests"):
+                  source = root / name
+                  if source.is_symlink() or not source.exists():
+                      sys.exit("Missing or linked project path")
+                  files = source.rglob("*") if source.is_dir() else [source]
+                  for src in files:
+                      if src.is_symlink() or not src.is_file() or src.suffix not in {".py", ".txt", ".json"}:
+                          continue
+                      dest = Path(work) / src.relative_to(root)
+                      dest.parent.mkdir(parents=True, exist_ok=True)
+                      shutil.copyfile(src, dest)
               os.chdir(work)
               try:
                   sys.path.insert(0, work)
-                  suite = unittest.defaultTestLoader.discover(work, pattern="test_*.py")
-                  if not suite.countTestCases():
-                      sys.exit("No tests discovered")
+                  suite = unittest.defaultTestLoader.discover(
+                      str(Path(work) / "tests"), pattern="test_*.py", top_level_dir=work
+                  )
+                  count = suite.countTestCases()
+                  if count < 139:
+                      sys.exit("Incomplete offline suite")
                   result = unittest.TextTestRunner(verbosity=2).run(suite)
               finally:
                   os.chdir(root)
-          sys.exit(not result.wasSuccessful())
+          sys.exit(not result.wasSuccessful() or result.testsRun != count
+                   or bool(result.skipped or result.expectedFailures))
           PY

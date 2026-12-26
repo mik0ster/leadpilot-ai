@@ -7,30 +7,22 @@ from contextlib import redirect_stdout
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
-import agent
-import workflow
-from conversation import Conversation
-from crm import CRM, normalize_contact
-from tools import ToolError, find_service
-
-
-def response(data):
-    content = data if isinstance(data, str) else json.dumps(data)
-    reply = Mock(status_code=200)
-    reply.json.return_value = {"choices": [{"message": {"content": content}}]}
-    return reply
-
-
-def proposal(name):
-    return {"name": name, "arguments": {}}
+from leadpilot import cli as workflow
+from leadpilot.conversation import Conversation
+from leadpilot.llm import extraction as agent
+from leadpilot.storage.crm import CRM
+from leadpilot.tools import ToolError
+from leadpilot.tools.handlers import find_service
+from leadpilot.validation.contacts import normalize_contact
+from tests.helpers import proposal, response
 
 
 class HardeningTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory()))
-        self.enterContext(patch("agent.load_dotenv"))
+        self.enterContext(patch("leadpilot.llm.client.load_dotenv"))
         self.enterContext(patch("os.environ", {"OPENROUTER_API_KEY": "test-only"}))
         self.post = self.enterContext(patch("requests.post", side_effect=AssertionError))
         self.session = Conversation(mode="live", log_path=self.root / "tools.jsonl")

@@ -1,6 +1,6 @@
 import unittest
 
-from leads import save_lead, validate_lead
+from leadpilot.leads import save_lead, validate_lead
 
 
 class LeadValidationTests(unittest.TestCase):

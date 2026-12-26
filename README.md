@@ -27,7 +27,7 @@ Python 3.14.6 on Windows, `requests` 2.34.2, `python-dotenv` 1.2.4, OpenRouter, 
 
 ## Quick start · Windows PowerShell
 
-Verified on Windows with Python 3.14.6. Run these commands from the repository root in PowerShell, including the PyCharm terminal. If a Python environment is already active, skip the first two commands. The only direct third-party dependencies are requests and python-dotenv. SQLite ships with Python.
+Verified on Windows with Python 3.14.6. Open PowerShell in the repository root alongside `workflow.py` and the `leadpilot/` package. The PyCharm terminal also works. If a Python environment is already active, skip the first two commands. The only direct third-party dependencies are requests and python-dotenv. SQLite ships with Python.
 
 ```powershell
 python -m venv .venv
@@ -109,29 +109,71 @@ Type any synthetic message in the selected language. Answer one question at a ti
 
 ```mermaid
 flowchart TD
-    A[Live customer message] --> B[OpenRouter]
-    B --> C[Validate facts and tool proposals]
-    D[Offline fixtures] --> C
-    C --> E[Update draft and run allowed tools]
-    E --> F{More questions?}
-    F -->|Yes| G[Ask one question]
-    G -->|Live| A
-    G -->|Offline| D
-    F -->|No| H[Check service and contact]
-    H --> I{Operator approves?}
-    I -->|Yes| J[Check snapshot and duplicates]
-    J -->|Eligible| K[Save in SQLite]
-    I -->|No| L[Stop without saving]
+    A[workflow.py] --> B[leadpilot/cli.py]
+    B -->|Offline| C[examples/scenarios.py]
+    B -->|Live| D[llm/client.py - OpenRouter]
+    C --> E[llm/extraction.py - facts and tool proposals]
+    D --> E
+    E --> F[Validate draft and check sources]
+    F --> G[conversation.py - merge updates]
+    G --> H[tools/dispatcher.py - verify and run allowed calls]
+    H --> I[storage/tool_log.py]
+    H --> J{More questions?}
+    J -->|Yes| B
+    J -->|No| K[Check service and collect missing contact locally]
+    K -->|Eligible| L{Operator approves snapshot?}
+    L -->|No| M[Stop without saving]
+    L -->|Yes| N[approval.py - authorize one insert]
+    N --> O[storage/crm.py - check revision and duplicates]
+    O -->|Eligible| P[Save in SQLite]
 ```
 
 ### Project structure
 
-- `workflow.py` separates the customer stage, local contact collection, operator review and CRM listing.
-- `agent.py` and `system_prompt.txt` extract business facts and JSON tool proposals. Duplicate JSON keys are rejected. Only validated business fields from the response enter the draft. Python controls the request ID, status and service selection.
-- `conversation.py` manages history, declined fields, corrections and revisions. `leads.py` validates the 13-field draft. `contacts.py` checks contact syntax and source context. `quantities.py` separates monetary amounts from daily counts.
-- `tools.py` implements **application-level tool calling**. Python validates up to three proposals per turn. Only `find_service`, `get_service_details` and `draft_lead` are available. The model cannot approve or save. This workflow does not use native API function calling.
-- `catalog.py` checks the five synthetic services in `services.json`. If no lookup was proposed, the CLI explicitly runs a local catalog check. Ambiguous or unsupported needs block insertion. A maximum budget is a customer constraint, never a quote.
-- `approval.py` and `crm.py` require a ready conversation, ID, need, valid contact and catalog service. Approval binds to one snapshot and revision. Edits invalidate approval. Parameterized queries and a transaction protect insertion. A repeated ID is blocked by the primary key and a normalized contact/service match requires separate human investigation.
+```text
+leadpilot-ai/
+├── workflow.py                   # Main entry point
+├── leadpilot/
+│   ├── cli.py                    # Dialogue, operator stage and CRM listing
+│   ├── config.py                 # Resource paths and runtime defaults
+│   ├── conversation.py           # History, corrections and revisions
+│   ├── leads.py                  # Draft schema and qualification
+│   ├── approval.py               # Operator decisions
+│   ├── llm/
+│   │   ├── client.py             # HTTP, free models and request budget
+│   │   ├── extraction.py         # Response parsing and offline replay
+│   │   └── system_prompt.txt
+│   ├── validation/
+│   │   ├── contacts.py
+│   │   ├── grounding.py          # Source text and channel aliases
+│   │   └── quantities.py         # Numbers, currencies and multipliers
+│   ├── tools/
+│   │   ├── dispatcher.py         # Allowlist, arguments and provenance
+│   │   ├── handlers.py           # Service lookup, details and draft
+│   │   ├── catalog.py
+│   │   └── services.json
+│   └── storage/
+│       ├── crm.py                # SQLite records and decision audit
+│       └── tool_log.py           # Sanitized JSONL events
+├── examples/scenarios.py         # Synthetic RU and EN turns
+├── tests/                        # Offline tests and shared helpers
+├── .github/workflows/tests.yml
+├── agent.py                      # Standalone extraction launcher
+├── conversation.py               # Offline conversation launcher
+├── approval.py                   # Operator demo launcher
+├── .env.example
+├── .gitignore
+├── requirements.txt
+├── BUILD_LOG.md
+└── README.md
+```
+
+- [The CLI](leadpilot/cli.py) separates the customer stage, local contact collection, operator review and CRM listing.
+- [Extraction](leadpilot/llm/extraction.py) uses the [system prompt](leadpilot/llm/system_prompt.txt) in live mode and [synthetic scenarios](examples/scenarios.py) offline. Duplicate JSON keys are rejected. Only validated business fields from the response enter the draft. Python controls the request ID, status and service selection.
+- [Conversation state](leadpilot/conversation.py) tracks history, declined fields, corrections and revisions. `leads.py` validates the 13-field draft. `contacts.py` checks contact syntax and source context. `quantities.py` separates monetary amounts from daily counts.
+- [The dispatcher](leadpilot/tools/dispatcher.py) implements **application-level tool calling**. Python validates up to three proposals per turn. Only `find_service`, `get_service_details` and `draft_lead` are available. The model cannot approve or save. This workflow does not use native API function calling.
+- `catalog.py` checks the five synthetic services in [services.json](leadpilot/tools/services.json). If no lookup was proposed, the CLI explicitly runs a local catalog check. Ambiguous or unsupported needs block insertion. A maximum budget is a customer constraint, never a quote.
+- [Operator review](leadpilot/approval.py) and [CRM insertion](leadpilot/storage/crm.py) require a ready conversation, ID, need, valid contact and catalog service. Approval binds to one snapshot and revision. Edits invalidate approval. Parameterized queries and a transaction protect insertion. A repeated ID is blocked by the primary key and a normalized contact/service match requires separate human investigation.
 - By default `output/demo.sqlite3` stores leads and sanitized decision events in `audit_events`. `output/tools.jsonl` records tool activity without the customer payload. These runtime artifacts are ignored by Git. Listings omit contact details.
 
 ### Application-level tool calling
@@ -163,10 +205,10 @@ Python checks the model's proposed number against the whole scaled amount. For e
 
 ## Testing
 
-The [GitHub Actions workflow](.github/workflows/tests.yml) runs offline tests with Python 3.14 only when triggered manually. Dependency installation requires package access. The test step copies fixtures and Python files into a temporary directory, blocks Python socket calls and needs no API key. The results below are from local runs.
+The [GitHub Actions workflow](.github/workflows/tests.yml) runs offline tests with Python 3.14 only when triggered manually. Dependency installation requires package access. The test step copies the launchers, package, prompts, examples and tests with their relative paths into a temporary directory, blocks Python socket calls and needs no API key. The results below are from local runs.
 
 ```powershell
-python -B -m unittest discover -p "test_*.py" -v
+python -B -m unittest discover -s tests -t . -p "test_*.py" -v
 ```
 
 **139/139 tests passed** on Python 3.14.6. Tests use synthetic inputs, mocked HTTP and temporary databases. Coverage includes untrusted approval attempts, malformed responses, field corrections, request limits, tool provenance, draft integrity, duplicates and SQLite reopening.

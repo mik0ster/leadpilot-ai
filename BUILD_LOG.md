@@ -96,3 +96,9 @@ The project owner defined the requirements, review priorities and acceptance bud
 - Updated quantities.py to consume a supported multiplier before checking units, retain currency evidence after abbreviation periods and scale the Decimal value before comparison. Unknown suffixes and ambiguous expressions require clarification. No model value is silently corrected. Added test_multipliers.py and updated the README.
 - After the fix, the same two-turn flow persisted 300000 and passed strict tool checks. A proposal of 300 triggered a budget question. At the two-request limit no database was created. With an explicit skip and subsequent simulated approval, the optional budget and currency were both null.
 - Python 3.14.6. New tests passed 9/9 in 0.119 s. Full offline suite passed 139/139 in 2.594 s. Both offline CLI demos used simulated model and operator inputs, real Python tools and temporary SQLite. Reopening confirmed support, 500 daily requests, Telegram and email, and 300000 RUB for both languages. No external API requests.
+
+## Package layout refactor
+
+- Codex organized the application under `leadpilot/`, separated OpenRouter transport, text grounding, tool handlers, dispatch and logging, and moved synthetic scenarios and offline tests into `examples/` and `tests/`. Root launchers preserve the existing commands.
+- Updated the manual Actions workflow to copy the nested layout, block sockets and fail on fewer than 139 tests or any skips. The isolated test step passed locally before and after the move (139/139 each). No GitHub Actions run or live model request was made for this branch.
+- Compared RU and EN offline runs in temporary directories. Each selected support, retained 500 daily requests and a 300,000 RUB ceiling, and saved one record after simulated APPROVE. REJECT, CANCEL and a potential duplicate added no records. Reopening SQLite, listing leads and checking sanitized tool and audit events confirmed the original behavior.

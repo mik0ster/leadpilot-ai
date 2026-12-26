@@ -7,15 +7,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from approval import demo_session, operator_review
-from crm import CRM, OperatorReview
-from tools import ToolError, dispatch
+from leadpilot.approval import demo_session, operator_review
+from leadpilot.storage.crm import CRM, OperatorReview
+from leadpilot.tools import ToolError
+from leadpilot.tools.dispatcher import dispatch
 
 
 class CRMTests(unittest.TestCase):
     def setUp(self):
         root = Path(self.enterContext(TemporaryDirectory()))
-        self.enterContext(patch("tools.LOG_PATH", root / "tools.jsonl"))
+        self.enterContext(patch("leadpilot.tools.dispatcher.LOG_PATH", root / "tools.jsonl"))
         self.enterContext(patch("requests.post", side_effect=AssertionError))
         self.enterContext(redirect_stdout(io.StringIO()))
         self.path = root / "test.sqlite3"
@@ -85,7 +86,7 @@ class CRMTests(unittest.TestCase):
         self.assertEqual(self.crm.insert(review), "changed")
 
     def test_failed_turn_blocks_save(self):
-        from agent import ExtractionError
+        from leadpilot.llm import ExtractionError
         review = self.crm.begin_review(self.session)
         self.crm.approve(review)
         with self.assertRaises(ExtractionError):

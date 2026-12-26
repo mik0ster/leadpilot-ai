@@ -9,9 +9,12 @@ from unittest.mock import Mock, patch
 
 import requests
 
-import workflow
-from agent import DEMO_TURNS, ExtractionError, RequestBudget, extract_turn
-from crm import CRM
+from examples.scenarios import DEMO_TURNS
+from leadpilot import cli as workflow
+from leadpilot.llm import ExtractionError
+from leadpilot.llm.client import RequestBudget
+from leadpilot.llm.extraction import extract_turn
+from leadpilot.storage.crm import CRM
 
 
 class WorkflowTests(unittest.TestCase):
@@ -19,7 +22,7 @@ class WorkflowTests(unittest.TestCase):
         self.root = Path(self.enterContext(TemporaryDirectory()))
         self.path = self.root / "demo.sqlite3"
         self.enterContext(patch("os.environ", {"OPENROUTER_API_KEY": "test-key-only"}))
-        self.load = self.enterContext(patch("agent.load_dotenv"))
+        self.load = self.enterContext(patch("leadpilot.llm.client.load_dotenv"))
         self.post = self.enterContext(patch("requests.post", side_effect=AssertionError))
 
     def cli(self, mode, lang, *answers, limit=3):

@@ -8,10 +8,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-import agent
-import workflow
-from crm import CRM
-from test_hardening import proposal, response
+from leadpilot import cli as workflow
+from leadpilot.llm import extraction as agent
+from leadpilot.storage.crm import CRM
+from tests.helpers import proposal, response
 
 
 class MultiplierTests(unittest.TestCase):
@@ -82,7 +82,7 @@ class MultiplierTests(unittest.TestCase):
                 self.assertIn("max_budget", clarify)
 
     def run_flow(self, amount, skip=False):
-        with TemporaryDirectory() as folder, patch("agent.load_dotenv"), \
+        with TemporaryDirectory() as folder, patch("leadpilot.llm.client.load_dotenv"), \
                 patch("os.environ", {"OPENROUTER_API_KEY": "test-only"}):
             replies = [
                 response(dict(language="ru", need="автоматизировать поддержку",

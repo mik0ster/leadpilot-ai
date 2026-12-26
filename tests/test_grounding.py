@@ -9,17 +9,17 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-import agent
-import workflow
-from conversation import Conversation
-from crm import CRM
-from test_hardening import response, proposal
+from leadpilot import cli as workflow
+from leadpilot.conversation import Conversation
+from leadpilot.llm import extraction as agent
+from leadpilot.storage.crm import CRM
+from tests.helpers import response, proposal
 
 
 class GroundingTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory()))
-        self.enterContext(patch("agent.load_dotenv"))
+        self.enterContext(patch("leadpilot.llm.client.load_dotenv"))
         self.enterContext(patch("os.environ", {"OPENROUTER_API_KEY": "test-only"}))
         self.post = self.enterContext(patch("requests.post", side_effect=AssertionError))
         self.session = Conversation(mode="live", max_requests=6, log_path=self.root / "tools.jsonl")

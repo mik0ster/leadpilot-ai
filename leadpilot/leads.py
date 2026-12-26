@@ -3,7 +3,7 @@
 from math import isfinite
 from typing import Literal, TypedDict
 
-from catalog import load_catalog
+from leadpilot.tools.catalog import load_catalog
 
 
 class Lead(TypedDict):
